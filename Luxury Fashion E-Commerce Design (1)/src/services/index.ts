@@ -1,0 +1,10 @@
+export { addressService } from './addressService';
+export { adminService } from './adminService';
+export { authService } from './authService';
+export { categoriesService } from './categoriesService';
+export { newsletterService } from './newsletterService';
+export { ordersService } from './ordersService';
+export { productsService } from './productsService';
+export { reviewsService } from './reviewsService';
+export { uploadService } from './uploadService';
+export { wishlistService } from './wishlistService';

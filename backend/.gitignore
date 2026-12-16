@@ -1,0 +1,38 @@
+# dependencies
+node_modules/
+
+# env
+.env
+.env.*
+!.env.example
+
+# build output
+dist/
+build/
+
+# prisma
+generated/prisma/
+
+# typescript
+*.tsbuildinfo
+
+# test coverage
+coverage/
+.eslintcache
+
+# logs
+*.log
+logs/
+
+# uploads (only if local storage is not needed in repo)
+uploads/
+
+# local overrides
+*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.pem

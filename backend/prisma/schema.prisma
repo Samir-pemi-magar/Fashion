@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String?
+  password  String?
+  avatarUrl String?
+  role      Role       @default(CUSTOMER)
+  createdAt DateTime   @default(now())
+  orders    Order[]
+  wishlist  Wishlist[]
+  reviews   Review[]
+  addresses Address[]
+  googleId          String?   @unique
+  resetToken        String?
+  resetTokenExpiry  DateTime?
+}
+
+model Product {
+  id           String            @id @default(uuid())
+  name         String
+  slug         String            @unique
+  description  String
+  shippingInfo String?
+  price        Float
+  salePrice    Float?
+  categoryId   String
+  category     Category          @relation(fields: [categoryId], references: [id])
+  images       String[]
+  variants     Variant[]
+  reviews      Review[]
+  wishlist     Wishlist[]
+  orderItems   OrderItem[]
+  lookbooks    LookbookProduct[]
+  isNew        Boolean           @default(false)
+  isFeatured   Boolean           @default(false)
+  createdAt    DateTime          @default(now())
+}
+
+model Variant {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  size      String
+  color     String
+  stock     Int     @default(0)
+}
+
+model Category {
+  id       String    @id @default(uuid())
+  name     String
+  slug     String    @unique
+  image    String?
+  products Product[]
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  items     OrderItem[]
+  status    OrderStatus @default(PENDING)
+  total     Float
+  paymentId String?
+
+  paymentMethod PaymentMethod @default(ESEWA)
+  paymentStatus PaymentStatus @default(UNPAID)
+  paymentRef    String?
+  gatewayRefId  String?
+  bankProofUrl  String?
+  bankProofNote String?
+
+  addressId String
+  address   Address  @relation(fields: [addressId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  size      String
+  color     String
+  quantity  Int
+  price     Float
+}
+
+model Wishlist {
+  id        String  @id @default(uuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  rating    Int
+  comment   String
+  featured  Boolean  @default(false)   // NEW
+  createdAt DateTime @default(now())
+}
+
+model Address {
+  id         String  @id @default(uuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id])
+  fullName   String
+  line1      String
+  line2      String?
+  city       String
+  country    String
+  postalCode String
+  isDefault  Boolean @default(false)
+  orders     Order[]
+}
+
+model Newsletter {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  ESEWA
+  KHALTI
+  FONEPAY
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING_VERIFICATION
+  PAID
+  FAILED
+}
+
+model SystemSetting {
+  id                String   @id @default(cuid())
+  bankName          String   @default("Nepal Bank Ltd")
+  accountName       String   @default("Velour Pvt. Ltd.")
+  accountNumber     String   @default("0123456789012345")
+  qrCodeUrl         String?
+  mobileBankingNote String   @default("You can transfer via your bank's mobile banking app using the account number above.")
+  updatedAt         DateTime @updatedAt
+}
+
+/// A curated editorial look — linked to products via a many-to-many join table.
+model Lookbook {
+  id         String            @id @default(uuid())
+  title      String
+  season     String            @default("AW25")
+  image      String
+  orderIndex Int               @default(0)
+  createdAt  DateTime          @default(now())
+  products   LookbookProduct[]
+}
+
+/// Explicit join table so we can later store a display `position` per product
+/// within a look without cluttering either model.
+model LookbookProduct {
+  lookbookId String
+  lookbook   Lookbook @relation(fields: [lookbookId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  position   Int      @default(0)
+
+  @@id([lookbookId, productId])
+  @@index([lookbookId])
+  @@index([productId])
+}
+
+model PromoCode {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  discount  Float
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
