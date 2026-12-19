@@ -3,6 +3,7 @@ import api from '../lib/api'
 export const productsService = {
   getAll: async (params?: {
   category?: string
+  brand?: string
   isNew?: boolean
   isFeatured?: boolean
   sale?: boolean

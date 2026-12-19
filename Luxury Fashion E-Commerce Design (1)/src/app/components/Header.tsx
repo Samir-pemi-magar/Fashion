@@ -19,6 +19,7 @@ import { ThemeToggle } from "./ThemeToggle";
 // href = where to navigate when on a non-home page
 const NAV_LINKS = [
   { label: "Collections", sectionId: "collections", href: "/shop" },
+  { label: "Brands", sectionId: "brands", href: "/shop" },
   { label: "New Arrivals", sectionId: "new-arrivals", href: "/shop" },
   { label: "Sale", sectionId: "sale", href: "/shop" },
   { label: "Lookbook", sectionId: "lookbook", href: "/lookbook" },

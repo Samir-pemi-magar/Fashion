@@ -13,6 +13,7 @@ import orderRoutes from './routes/order.routes.js'
 import wishlistRoutes from './routes/wishlist.routes.js'
 import reviewRoutes from './routes/reviews.routes.js'
 import categoryRoutes from './routes/categories.routes.js'
+import brandRoutes from './routes/brands.routes.js'
 import addressRoutes from './routes/address.routes.js'
 import newsletterRoutes from './routes/newsletter.routes.js'
 import adminRoutes from './routes/admin.routes.js'
@@ -41,6 +42,7 @@ app.use('/api/orders', orderRoutes)
 app.use('/api/wishlist', wishlistRoutes)
 app.use('/api/reviews', reviewRoutes)
 app.use('/api/categories', categoryRoutes)
+app.use('/api/brands', brandRoutes)
 app.use('/api/addresses', addressRoutes)
 app.use('/api/newsletter', newsletterRoutes)
 app.use('/api/admin', adminRoutes)

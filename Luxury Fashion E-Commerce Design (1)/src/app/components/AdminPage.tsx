@@ -35,6 +35,8 @@ import {
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
+import { BrandsTab, fetchBrands } from "./BrandsTab";
+import type { AdminBrand } from "./BrandsTab";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -64,8 +66,10 @@ interface Product {
   isNew: boolean;
   isFeatured: boolean;
   categoryId: string;
+  brandId?: string | null;
   shippingInfo?: string | null;
   category: { id: string; name: string; slug: string };
+  brand?: { id: string; name: string; slug: string } | null;
   variants: Variant[];
 }
 
@@ -293,6 +297,7 @@ const emptyForm = () => ({
   price: "",
   salePrice: "",
   categoryId: "",
+  brandId: "",
   shippingInfo: "",
   isNew: false,
   isFeatured: false,
@@ -1380,11 +1385,13 @@ function ProductFormModal({
   onClose,
   editProduct,
   categories,
+  brands,
 }: {
   open: boolean;
   onClose: () => void;
   editProduct: Product | null;
   categories: Category[];
+  brands: AdminBrand[];
 }) {
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -1407,6 +1414,7 @@ function ProductFormModal({
         price: String(editProduct.price),
         salePrice: editProduct.salePrice ? String(editProduct.salePrice) : "",
         categoryId: editProduct.categoryId,
+        brandId: editProduct.brandId ?? "",
         shippingInfo: editProduct.shippingInfo ?? "",
         isNew: editProduct.isNew,
         isFeatured: editProduct.isFeatured,
@@ -1425,6 +1433,7 @@ function ProductFormModal({
     mutationFn: createProduct,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["brands"] });
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
@@ -1440,6 +1449,7 @@ function ProductFormModal({
       updateProduct(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["brands"] });
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
@@ -1495,6 +1505,7 @@ function ProductFormModal({
         fd.append("price", form.price);
         if (form.salePrice) fd.append("salePrice", form.salePrice);
         fd.append("categoryId", form.categoryId);
+        fd.append("brandId", form.brandId);
         fd.append("isNew", String(form.isNew));
         fd.append("isFeatured", String(form.isFeatured));
         if (form.shippingInfo) fd.append("shippingInfo", form.shippingInfo);
@@ -1508,6 +1519,7 @@ function ProductFormModal({
         })
           .then(() => {
             qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["brands"] });
             setSuccess(true);
             setTimeout(() => {
               setSuccess(false);
@@ -1529,6 +1541,7 @@ function ProductFormModal({
             price: parseFloat(form.price),
             salePrice: form.salePrice ? parseFloat(form.salePrice) : null,
             categoryId: form.categoryId,
+            brandId: form.brandId || null,
             isNew: form.isNew,
             isFeatured: form.isFeatured,
             shippingInfo: form.shippingInfo || null,
@@ -1545,6 +1558,7 @@ function ProductFormModal({
       fd.append("price", form.price);
       if (form.salePrice) fd.append("salePrice", form.salePrice);
       fd.append("categoryId", form.categoryId);
+        fd.append("brandId", form.brandId);
       fd.append("isNew", String(form.isNew));
       fd.append("isFeatured", String(form.isFeatured));
       if (form.shippingInfo) fd.append("shippingInfo", form.shippingInfo);
@@ -1729,6 +1743,51 @@ function ProductFormModal({
                         style={{ backgroundColor: "var(--surface-card)" }}
                       >
                         {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={12}
+                    strokeWidth={1.5}
+                    style={{
+                      position: "absolute",
+                      right: 12,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      color: "var(--text-secondary)",
+                      pointerEvents: "none",
+                    }}
+                  />
+                </div>
+              </div>
+              <div>
+                {label("Brand — optional")}
+                <div className="relative">
+                  <select
+                    style={{
+                      ...inputStyle,
+                      appearance: "none",
+                      paddingRight: 32,
+                    }}
+                    value={form.brandId}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, brandId: e.target.value }))
+                    }
+                    className="focus:border-[var(--border-gold-strong)] transition-colors duration-200"
+                  >
+                    <option
+                      value=""
+                      style={{ backgroundColor: "var(--surface-card)" }}
+                    >
+                      No brand
+                    </option>
+                    {(Array.isArray(brands) ? brands : []).map((b) => (
+                      <option
+                        key={b.id}
+                        value={b.id}
+                        style={{ backgroundColor: "var(--surface-card)" }}
+                      >
+                        {b.name}
                       </option>
                     ))}
                   </select>
@@ -4949,6 +5008,7 @@ export function AdminPage() {
     | "users"
     | "inventory"
     | "categories"
+    | "brands"
     | "stats"
     | "promo"
     | "payment"
@@ -4968,6 +5028,11 @@ export function AdminPage() {
     queryFn: fetchCategories,
   });
 
+  const { data: brands = [] } = useQuery({
+    queryKey: ["brands"],
+    queryFn: fetchBrands,
+  });
+
   const { data: stats } = useQuery({
     queryKey: ["admin-stats"],
     queryFn: fetchStats,
@@ -4979,6 +5044,7 @@ export function AdminPage() {
     onMutate: (id) => setDeletingId(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["brands"] });
       setDeletingId(null);
       setConfirmDelete(null);
     },
@@ -5001,6 +5067,7 @@ export function AdminPage() {
     { id: "users", label: "Users", icon: Users },
     { id: "inventory", label: "Inventory", icon: Boxes },
     { id: "categories", label: "Categories", icon: LayoutGrid },
+    { id: "brands", label: "Brands", icon: Tag },
     { id: "stats", label: "Overview", icon: BarChart3 },
     { id: "promo", label: "Promos", icon: Ticket },
     { id: "payment", label: "Payment Settings", icon: Landmark },
@@ -5200,6 +5267,7 @@ export function AdminPage() {
         {tab === "users" && <UsersTab />}
         {tab === "inventory" && <InventoryTab />}
         {tab === "categories" && <CategoriesTab />}
+        {tab === "brands" && <BrandsTab />}
         {tab === "stats" && <StatsTab stats={stats} />}
         {tab === "promo" && <PromoTab />}
         {tab === "payment" && <PaymentSettingsTab />}
@@ -5305,6 +5373,7 @@ export function AdminPage() {
         }}
         editProduct={editProduct}
         categories={categories}
+        brands={brands}
       />
     </div>
   );

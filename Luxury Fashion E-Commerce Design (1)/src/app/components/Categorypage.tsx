@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useProducts } from "../../hooks/useProducts";
+import { useBrands } from "../../hooks/useBrands";
 import { ProductCard } from "../components/ProductCard";
 import type { Product } from "../components/ProductCard";
 
@@ -32,8 +33,31 @@ export function CategoryPage({
   const { slug: slugParam } = useParams<{ slug: string }>();
   const slug = slugProp !== undefined ? slugProp : (slugParam ?? "");
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const searchQ = searchParams.get("q") ?? "";
+
+  // Selected brands live in the URL (?brand=nike,adidas) so filtered pages are
+  // shareable and the home-page brand strip can link straight to them.
+  const selectedBrands = (searchParams.get("brand") ?? "")
+    .split(",")
+    .filter(Boolean);
+  const { data: brands = [] } = useBrands();
+
+  const toggleBrand = (brandSlug: string) => {
+    const next = selectedBrands.includes(brandSlug)
+      ? selectedBrands.filter((b) => b !== brandSlug)
+      : [...selectedBrands, brandSlug];
+    const params = new URLSearchParams(searchParams);
+    if (next.length) params.set("brand", next.join(","));
+    else params.delete("brand");
+    setSearchParams(params, { replace: true });
+  };
+
+  const clearBrands = () => {
+    const params = new URLSearchParams(searchParams);
+    params.delete("brand");
+    setSearchParams(params, { replace: true });
+  };
 
   const [sort, setSort] = useState("newest");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -42,6 +66,7 @@ export function CategoryPage({
 
   const { data: products, isLoading } = useProducts({
     category: searchQ ? "" : slug, // don't filter by category when searching
+    ...(selectedBrands.length > 0 && { brand: selectedBrands.join(",") }),
     ...(onSaleOnly && { sale: true }),
     ...(newOnly && { isNew: true }),
     ...(searchQ && { q: searchQ }),
@@ -158,6 +183,24 @@ export function CategoryPage({
                 Sale <X size={9} strokeWidth={2} />
               </button>
             )}
+            {selectedBrands.map((bSlug) => (
+              <button
+                key={bSlug}
+                onClick={() => toggleBrand(bSlug)}
+                style={{
+                  fontFamily: "var(--font-body)",
+                  fontSize: "9px",
+                  letterSpacing: "0.15em",
+                  color: "var(--gold)",
+                  border: "1px solid var(--border-gold-strong)",
+                  padding: "6px 12px",
+                }}
+                className="uppercase flex items-center gap-1 hover:bg-[var(--border-gold)] transition-colors duration-200"
+              >
+                {brands.find((b) => b.slug === bSlug)?.name ?? bSlug}{" "}
+                <X size={9} strokeWidth={2} />
+              </button>
+            ))}
             {newOnly && (
               <button
                 onClick={() => setNewOnly(false)}
@@ -223,7 +266,7 @@ export function CategoryPage({
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25 }}
-            className="flex gap-6 mb-8 overflow-hidden"
+            className="flex flex-wrap items-center gap-x-6 gap-y-4 mb-8 overflow-hidden"
             style={{
               borderBottom: "1px solid var(--border-gold)",
               paddingBottom: 20,
@@ -265,6 +308,43 @@ export function CategoryPage({
                 New Arrivals
               </span>
             </label>
+
+            {brands.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  style={{
+                    fontFamily: "var(--font-body)",
+                    color: "var(--text-secondary)",
+                    fontSize: "10px",
+                    letterSpacing: "0.2em",
+                  }}
+                  className="uppercase mr-1"
+                >
+                  Brand
+                </span>
+                {brands.map((b) => {
+                  const active = selectedBrands.includes(b.slug);
+                  return (
+                    <button
+                      key={b.id}
+                      onClick={() => toggleBrand(b.slug)}
+                      style={{
+                        fontFamily: "var(--font-body)",
+                        fontSize: "11px",
+                        letterSpacing: "0.08em",
+                        padding: "6px 14px",
+                        color: active ? "var(--surface-base)" : "var(--text-secondary)",
+                        backgroundColor: active ? "var(--gold)" : "transparent",
+                        border: "1px solid var(--border-gold-strong)",
+                      }}
+                      className="transition-colors duration-200"
+                    >
+                      {b.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -331,6 +411,7 @@ export function CategoryPage({
               onClick={() => {
                 setOnSaleOnly(false);
                 setNewOnly(false);
+                clearBrands();
               }}
               style={{
                 border: "1px solid var(--border-gold-strong)",

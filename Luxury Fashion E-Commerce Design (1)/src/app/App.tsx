@@ -11,6 +11,7 @@ import { ProductModal } from "./components/ProductModal";
 import { CartSidebar } from "./components/CartSidebar";
 import type { CartItem } from "./components/CartSidebar";
 import { CategoriesSection } from "./components/CategoriesSection";
+import { BrandsSection } from "./components/BrandsSection";
 import { SaleStrip } from "./components/SaleStrip";
 import { Lookbook } from "./components/Lookbook";
 import { Testimonials } from "./components/Testimonials";
@@ -181,6 +182,12 @@ function HomePage({ onSelectProduct, onAddToCart, onWishlist }: HomePageProps) {
       <div id="collections">
         <CategoriesSection />
       </div>
+
+      <BrandsSection
+        onProductClick={onSelectProduct}
+        onAddToCart={onAddToCart}
+        onWishlist={onWishlist}
+      />
 
       <div id="sale">
         <SaleStrip
