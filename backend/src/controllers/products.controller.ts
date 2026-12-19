@@ -4,17 +4,23 @@ import cloudinary from '../lib/cloudinary.js'
 
 export const getAllProducts = async (req: Request, res: Response) => {
   try {
-    const { category, isNew, isFeatured, sale } = req.query
+    const { category, brand, isNew, isFeatured, sale } = req.query
+    // brand accepts one slug or a comma-separated list: ?brand=nike,adidas
+    const brandSlugs = brand
+      ? String(brand).split(',').map((b) => b.trim()).filter(Boolean)
+      : []
 
     const products = await prisma.product.findMany({
       where: {
         ...(category && { category: { slug: String(category) } }),
+        ...(brandSlugs.length > 0 && { brand: { slug: { in: brandSlugs } } }),
         ...(isNew === 'true' && { isNew: true }),
         ...(isFeatured === 'true' && { isFeatured: true }),
         ...(sale === 'true' && { salePrice: { not: null } }),
       },
       include: {
         category: true,
+        brand: true,
         variants: true,
         reviews: true,
       },
@@ -34,6 +40,7 @@ export const getProductBySlug = async (req: Request, res: Response) => {
       where: { slug: String(req.params.slug) },
       include: {
         category: true,
+        brand: true,
         variants: true,
         reviews: {
           include: { user: { select: { name: true, avatarUrl: true } } }
@@ -57,7 +64,7 @@ export const createProduct = async (req: Request, res: Response) => {
   try {
     const {
       name, slug, description, price,
-      salePrice, categoryId, isNew, isFeatured,
+      salePrice, categoryId, brandId, isNew, isFeatured,
       shippingInfo, variants: variantsRaw   // 👈 add this
     } = req.body
 
@@ -93,6 +100,7 @@ export const createProduct = async (req: Request, res: Response) => {
         price: parseFloat(price),
         salePrice: salePrice ? parseFloat(salePrice) : null,
         categoryId,
+        brandId: brandId || null,
         images,
         isNew: isNew === 'true',
         isFeatured: isFeatured === 'true',
@@ -130,9 +138,10 @@ export const searchProducts = async (req: Request, res: Response) => {
           { name: { contains: q, mode: "insensitive" } },
           { description: { contains: q, mode: "insensitive" } },
           { category: { name: { contains: q, mode: "insensitive" } } },
+          { brand: { name: { contains: q, mode: "insensitive" } } },
         ],
       },
-      include: { category: true, variants: true },
+      include: { category: true, brand: true, variants: true },
       orderBy: { createdAt: "desc" },
       take: 20,
     })
@@ -149,7 +158,7 @@ export const updateProduct = async (req: Request, res: Response) => {
     const id = String(req.params.id)
     const {
       name, slug, description, price, salePrice,
-      categoryId, isNew, isFeatured, images, shippingInfo,
+      categoryId, brandId, isNew, isFeatured, images, shippingInfo,
       variants: variantsRaw   // 👈 add this
     } = req.body
 
@@ -172,6 +181,9 @@ export const updateProduct = async (req: Request, res: Response) => {
     ...(price !== undefined && { price: parseFloat(price) }),
     ...(salePrice !== undefined && { salePrice: salePrice ? parseFloat(salePrice) : null }),
     ...(categoryId !== undefined && { category: { connect: { id: String(categoryId) } } }),
+    ...(brandId !== undefined && (brandId
+      ? { brand: { connect: { id: String(brandId) } } }
+      : { brand: { disconnect: true } })),
     ...(isNew !== undefined && { isNew: isNew === true || isNew === 'true' }),
     ...(isFeatured !== undefined && { isFeatured: isFeatured === true || isFeatured === 'true' }),
     ...(images !== undefined && { images }),

@@ -10,6 +10,7 @@ export const productKeys = {
 /** Fetch all products with optional filters (category, isNew, isFeatured, sale) */
 export function useProducts(params?: {
   category?: string
+  brand?: string
   isNew?: boolean
   isFeatured?: boolean
   sale?: boolean

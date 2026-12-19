@@ -244,7 +244,9 @@ export function ProductModal({
                   }}
                   className="uppercase mb-3"
                 >
-                  {product.category?.name}
+                  {product.brand?.name
+                    ? `${product.brand.name} · ${product.category?.name}`
+                    : product.category?.name}
                 </p>
 
                 <h2

@@ -1,6 +1,7 @@
 export { addressService } from './addressService';
 export { adminService } from './adminService';
 export { authService } from './authService';
+export { brandsService } from './brandsService';
 export { categoriesService } from './categoriesService';
 export { newsletterService } from './newsletterService';
 export { ordersService } from './ordersService';

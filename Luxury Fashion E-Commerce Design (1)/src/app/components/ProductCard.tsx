@@ -16,6 +16,7 @@ export interface Product {
   isNew: boolean;
   isFeatured: boolean;
   category: { id: string; name: string; slug: string };
+  brand?: { id: string; name: string; slug: string } | null;
   variants: { id: string; size: string; color: string; stock: number }[];
   reviews?: { id: string; rating: number; comment: string }[];
 }
@@ -190,6 +191,19 @@ export function ProductCard({
 
       {/* Info */}
       <div>
+        {product.brand && (
+          <p
+            style={{
+              fontFamily: "var(--font-body)",
+              color: "var(--text-secondary)",
+              fontSize: "10px",
+              letterSpacing: "0.25em",
+            }}
+            className="uppercase mb-1"
+          >
+            {product.brand.name}
+          </p>
+        )}
         <p
           style={{
             fontFamily: "var(--font-display)",
