@@ -214,3 +214,13 @@ model PromoCode {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
 }
+
+model HeroSlide {
+  id        String   @id @default(uuid())
+  type      String   @default("image") // "image" | "video"
+  url       String
+  posterUrl String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
