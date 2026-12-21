@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useFeaturedProducts } from "../../hooks/useProducts";
+import { useHeroSlides } from "../../hooks/useHeroSlides";
 
 const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1723734820800-89bc7309acf3?w=1800&h=1200&fit=crop&auto=format",
@@ -10,13 +11,29 @@ const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1800&h=1200&fit=crop&auto=format",
 ];
 
-const SLIDE_INTERVAL = 5000; // ms
+const SLIDE_INTERVAL = 5000; // ms an image stays on screen
+const VIDEO_MAX_MS = 60000; // safety net: move on if a video never reports "ended"
+
+interface Slide {
+  id: string;
+  type: "image" | "video";
+  url: string;
+  posterUrl?: string | null;
+}
 
 export function Hero() {
   const { data: featured } = useFeaturedProducts();
 
-  // Collect all images from all featured products; fall back to static set
-  const heroImages: string[] = (() => {
+  const { data: adminSlides, isLoading: slidesLoading } = useHeroSlides();
+
+  // Slides set in the admin panel win. With none set, fall back to the images
+  // of the featured products (the previous behaviour), then to a static set.
+  const slides: Slide[] = (() => {
+    // Wait for the admin slides so the hero doesn't flash the fallback images first
+    if (slidesLoading) return [];
+    if (Array.isArray(adminSlides) && adminSlides.length > 0) {
+      return adminSlides;
+    }
     const imgs: string[] = [];
     if (Array.isArray(featured)) {
       (featured as any[]).forEach((p) => {
@@ -25,24 +42,46 @@ export function Hero() {
         }
       });
     }
-    return imgs.length > 0 ? imgs : FALLBACK_IMAGES;
+    return (imgs.length > 0 ? imgs : FALLBACK_IMAGES).map((url, i) => ({
+      id: `img-${i}`,
+      type: "image" as const,
+      url,
+    }));
   })();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1); // 1 = forward, -1 = backward
 
-  // Auto-advance
+  const safeIndex = slides.length > 0 ? currentIndex % slides.length : 0;
+  const current: Slide | undefined = slides[safeIndex];
+
+  // Respect "reduce motion" and data-saver: show the video's poster as a still
+  const reduceMotion = useReducedMotion();
+  const saveData =
+    typeof navigator !== "undefined" &&
+    (navigator as any).connection?.saveData === true;
+  const playVideo = current?.type === "video" && !reduceMotion && !saveData;
+  const stillSrc = current
+    ? current.type === "video"
+      ? (current.posterUrl ?? "")
+      : current.url
+    : "";
+
+  const next = useCallback(() => {
+    setDirection(1);
+    setCurrentIndex((prev) => (prev + 1) % Math.max(slides.length, 1));
+  }, [slides.length]);
+
+  // Auto-advance: images (and stills) after a fixed time; a playing video
+  // advances itself via onEnded, with a long timeout as a safety net.
   useEffect(() => {
-    if (heroImages.length <= 1) return;
-    const id = setInterval(() => {
-      setDirection(1);
-      setCurrentIndex((prev) => (prev + 1) % heroImages.length);
-    }, SLIDE_INTERVAL);
-    return () => clearInterval(id);
-  }, [heroImages.length]);
+    if (slides.length <= 1) return;
+    const id = setTimeout(next, playVideo ? VIDEO_MAX_MS : SLIDE_INTERVAL);
+    return () => clearTimeout(id);
+  }, [safeIndex, slides.length, playVideo, next]);
 
   const goTo = (index: number) => {
-    setDirection(index > currentIndex ? 1 : -1);
+    setDirection(index > safeIndex ? 1 : -1);
     setCurrentIndex(index);
   };
 
@@ -67,19 +106,49 @@ export function Hero() {
     <section className="relative w-full h-screen min-h-[600px] flex items-center justify-center overflow-hidden">
       {/* Slides */}
       <AnimatePresence custom={direction} mode="sync">
-        <motion.div
-          key={currentIndex}
-          custom={direction}
-          variants={variants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: `url(${heroImages[currentIndex]})`,
-            backgroundColor: "var(--surface-base)",
-          }}
-        />
+        {current && (
+          <motion.div
+            key={current.id}
+            custom={direction}
+            variants={variants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            className="absolute inset-0 overflow-hidden"
+            style={{ backgroundColor: "var(--surface-base)" }}
+          >
+            {playVideo ? (
+              <video
+                key={current.url}
+                className="absolute inset-0 w-full h-full object-cover"
+                src={current.url}
+                poster={current.posterUrl ?? undefined}
+                autoPlay
+                muted
+                playsInline
+                preload="auto"
+                loop={slides.length <= 1}
+                onEnded={next}
+                onError={() => {
+                  if (slides.length > 1) next();
+                }}
+                onLoadedData={(e) => {
+                  // If the browser blocks autoplay, don't leave a frozen frame
+                  e.currentTarget.play().catch(() => {
+                    if (slides.length > 1) next();
+                  });
+                }}
+              />
+            ) : (
+              <div
+                className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+                style={{
+                  backgroundImage: stillSrc ? `url(${stillSrc})` : undefined,
+                }}
+              />
+            )}
+          </motion.div>
+        )}
       </AnimatePresence>
 
       {/* Dark gradient overlays */}
@@ -201,23 +270,23 @@ export function Hero() {
       </div>
 
       {/* Dot indicators */}
-      {heroImages.length > 1 && (
+      {slides.length > 1 && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1.2, duration: 0.6 }}
           className="absolute bottom-10 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10"
         >
-          {heroImages.map((_, i) => (
+          {slides.map((_, i) => (
             <button
               key={i}
               onClick={() => goTo(i)}
               aria-label={`Go to slide ${i + 1}`}
               style={{
-                width: i === currentIndex ? 24 : 6,
+                width: i === safeIndex ? 24 : 6,
                 height: 2,
                 backgroundColor:
-                  i === currentIndex ? "var(--gold)" : "rgba(245,240,235,0.35)",
+                  i === safeIndex ? "var(--gold)" : "rgba(245,240,235,0.35)",
                 transition: "all 0.4s ease",
                 border: "none",
                 cursor: "pointer",
@@ -229,7 +298,7 @@ export function Hero() {
       )}
 
       {/* Scroll indicator — only when single image or hide under dots */}
-      {heroImages.length <= 1 && (
+      {slides.length <= 1 && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

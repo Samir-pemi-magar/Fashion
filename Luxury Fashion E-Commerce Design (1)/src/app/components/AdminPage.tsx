@@ -37,6 +37,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { BrandsTab, fetchBrands } from "./BrandsTab";
 import type { AdminBrand } from "./BrandsTab";
+import { HeroSlidesTab } from "./HeroSlidesTab";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -5012,6 +5013,7 @@ export function AdminPage() {
     | "stats"
     | "promo"
     | "payment"
+    | "hero"
   >("products");
   const [formOpen, setFormOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
@@ -5071,6 +5073,7 @@ export function AdminPage() {
     { id: "stats", label: "Overview", icon: BarChart3 },
     { id: "promo", label: "Promos", icon: Ticket },
     { id: "payment", label: "Payment Settings", icon: Landmark },
+    { id: "hero", label: "Hero Slides", icon: ImagePlus },
   ] as const;
 
   return (
@@ -5271,6 +5274,7 @@ export function AdminPage() {
         {tab === "stats" && <StatsTab stats={stats} />}
         {tab === "promo" && <PromoTab />}
         {tab === "payment" && <PaymentSettingsTab />}
+        {tab === "hero" && <HeroSlidesTab />}
       </div>
 
       {/* Product delete confirm */}

@@ -21,6 +21,7 @@ import lookbookRoutes from './routes/lookbook.routes.js'
 import uploadRouter from './routes/upload.routes.js'
 import promoRoutes from './routes/promo.routes.js'
 import paymentRoutes from './routes/payment.routes.js'
+import heroRoutes from './routes/hero.routes.js'
 
 const app = express()
 
@@ -50,6 +51,7 @@ app.use('/api/lookbook', lookbookRoutes)
 app.use('/api/upload', uploadRouter)
 app.use('/api/promo', promoRoutes)
 app.use('/api/payments', paymentRoutes)
+app.use('/api/hero-slides', heroRoutes)
 
 // Global error handler — must be registered last, after all routes.
 // Catches multer errors, thrown errors in async handlers passed to next(),
